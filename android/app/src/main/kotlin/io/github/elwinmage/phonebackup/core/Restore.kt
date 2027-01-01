@@ -33,6 +33,27 @@ object RestorePaths {
     }
 }
 
+/**
+ * Order of a restoration. Android kills an application that stops being the
+ * default one for SMS: nothing else is copied until that change is over, and
+ * the progress is stored, never only kept in memory.
+ */
+object RestorePlan {
+    enum class Step { MESSAGES, GIVE_SMS_BACK, REST, FINISHED }
+
+    const val MESSAGES = "Messages"
+
+    /** Files have no end of their own: this stands for all of them in the sections done. */
+    const val FILES = "files"
+
+    fun next(chosen: Set<String>, done: Set<String>, smsRole: Boolean): Step = when {
+        MESSAGES in chosen && MESSAGES !in done -> Step.MESSAGES
+        FILES in done -> Step.FINISHED
+        smsRole -> Step.GIVE_SMS_BACK
+        else -> Step.REST
+    }
+}
+
 enum class Restored {
     /** Written on the phone. */
     WRITTEN,

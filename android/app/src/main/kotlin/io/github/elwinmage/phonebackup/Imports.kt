@@ -48,6 +48,7 @@ class Imports(private val context: Context, private val stopped: () -> Boolean) 
                 while (it.moveToNext()) known.add(key(it.getString(0), it.getString(1), it.getString(2), it.getString(3)))
             }
         val count = Count()
+        var new = 0
         val rows = ArrayList<ContentValues>()
         file.inputStream().use { input ->
             SmsXml.read(input) { sms ->
@@ -57,6 +58,7 @@ class Imports(private val context: Context, private val stopped: () -> Boolean) 
                     count.present++
                     return@read
                 }
+                new++
                 rows.add(
                     ContentValues().apply {
                         for (name in listOf("address", "date", "date_sent", "subject", "service_center", "status", "locked")) {
@@ -72,6 +74,8 @@ class Imports(private val context: Context, private val stopped: () -> Boolean) 
             }
         }
         insert(Telephony.Sms.CONTENT_URI, rows, count)
+        // Android ignores the messages of an application without the role, without any error
+        if (count.added == 0 && new > 0) throw IllegalStateException("SMS refused: ${SmsRole.describe(context)}")
         return count
     }
 
@@ -137,6 +141,7 @@ class Imports(private val context: Context, private val stopped: () -> Boolean) 
         }
         val uri = resolver.insert(Telephony.Mms.CONTENT_URI, values) ?: throw IllegalStateException("MMS refused")
         val id = ContentUris.parseId(uri)
+        check(id > 0) { "MMS refused: ${SmsRole.describe(context)}" }
         try {
             for ((index, item) in (message["parts"] as? List<*>).orEmpty().withIndex()) {
                 insertPart(id, index, item as Map<*, *>, attachment)

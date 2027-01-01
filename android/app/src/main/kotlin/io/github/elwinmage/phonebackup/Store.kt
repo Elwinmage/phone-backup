@@ -40,6 +40,14 @@ class Prefs(context: Context) {
 
     val backupEnabled: Boolean get() = !restoring && pairing != null
 
+    /** A restoration was started and is not over, even if Android killed the application since. */
+    var restoreActive: Boolean
+        get() = prefs.getBoolean("restore_active", false)
+        // Written at once: the process may be killed right after
+        set(value) { prefs.edit().putBoolean("restore_active", value).commit() }
+
+    /** Result of each section, as a JSON object. */
+    var restoreResults: String by text("restore_results")
     var restoreImage: String by text("restore_image")
     var restoreReport: String by text("restore_report")
 
@@ -49,7 +57,7 @@ class Prefs(context: Context) {
         set(value) = prefs.edit().putStringSet("restore_sections", value).apply()
     var restoreDone: Set<String>
         get() = prefs.getStringSet("restore_done", emptySet())!!.toSet()
-        set(value) = prefs.edit().putStringSet("restore_done", value).apply()
+        set(value) { prefs.edit().putStringSet("restore_done", value).commit() }
 
     var name: String by text("name")
     var homeSsid: String by text("home_ssid")
