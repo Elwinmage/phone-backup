@@ -1,0 +1,34 @@
+services:
+  phone-backup:
+    build: .
+    image: phone-backup
+    container_name: phone-backup
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${PORT:-8787}:${PORT:-8787}"
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Europe/Paris}
+      PHONE_BACKUP_DATA_DIR: ${DATA_DIR:?set DATA_DIR in .env}
+      PHONE_BACKUP_STATE_DIR: ${STATE_DIR:-/var/lib/phone-backup}
+      PHONE_BACKUP_PORT: ${PORT:-8787}
+      PHONE_BACKUP_ADDRESS: ${ADDRESS:?set ADDRESS in .env}
+      PHONE_BACKUP_HOME_SSID: ${HOME_SSID:-}
+      PHONE_BACKUP_KEEP_LAST: ${KEEP_LAST:-10}
+      PHONE_BACKUP_KEEP_DAILY: ${KEEP_DAILY:-30}
+      PHONE_BACKUP_KEEP_MONTHLY: ${KEEP_MONTHLY:-12}
+      PHONE_BACKUP_MIN_FREE_GB: ${MIN_FREE_GB:-20}
+    volumes:
+      # Same path inside and outside: host-agent, which runs on the host,
+      # follows the paths written in the status files
+      - ${DATA_DIR}:${DATA_DIR}
+      - ${STATE_DIR:-/var/lib/phone-backup}:${STATE_DIR:-/var/lib/phone-backup}
+    # Root only prepares the directories, then the service runs as PUID:PGID
+    # (KILL: lets the init process stop it)
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]

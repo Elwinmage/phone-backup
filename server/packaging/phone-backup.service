@@ -1,0 +1,22 @@
+[Unit]
+Description=Receiver for the phone-backup Android application
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=@DATA_DIR@
+
+[Service]
+User=phone-backup
+Group=phone-backup
+Environment=PYTHONPATH=/opt/phone-backup PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
+ExecStart=/usr/bin/python3 -m phone_backup serve
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=@DATA_DIR@ /var/lib/phone-backup
+
+[Install]
+WantedBy=multi-user.target

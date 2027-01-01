@@ -1,0 +1,22 @@
+# /etc/phone-backup/config.toml
+
+# One vault per phone is created here. Images share their unchanged files
+# through hard links, so this must be a single ext4/xfs/btrfs filesystem.
+data_dir = "/srv/phone-backup"
+state_dir = "/var/lib/phone-backup"
+
+listen = "0.0.0.0"
+port = 8787
+# Address of this server as seen from the phones
+address = "192.168.0.4"
+# Home Wi-Fi: phones start a backup when they join it (handed over on pairing)
+home_ssid = "HOME-WIFI"
+
+# History: the last N images, plus the last one of each recent day and month.
+# Photos deleted from a phone are kept in every new image, whatever the values.
+keep_last = 10
+keep_daily = 30
+keep_monthly = 12
+
+# Uploads are refused when less than this would remain free
+min_free_gb = 20
