@@ -19,6 +19,7 @@ import io.github.elwinmage.phonebackup.core.Api
 import io.github.elwinmage.phonebackup.core.Image
 import io.github.elwinmage.phonebackup.core.Json
 import io.github.elwinmage.phonebackup.core.RemoteFile
+import io.github.elwinmage.phonebackup.core.RestorePlan
 import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
@@ -73,7 +74,7 @@ class RestoreActivity : Screen() {
         super.onResume()
         if (!prefs.restoring) return
         if (!SmsRole.held(this) && !starting && !RestoreJob.isRunning) SmsRole.enable(this, false)
-        if (starting) proceed()
+        if (starting) proceed() else resume()
         build()
         handler.post(refresh)
     }
@@ -81,6 +82,21 @@ class RestoreActivity : Screen() {
     override fun onPause() {
         handler.removeCallbacks(refresh)
         super.onPause()
+    }
+
+    /** Goes on by itself once the SMS application is changed, or after Android killed this one. */
+    private fun resume() {
+        if (!prefs.restoreActive || RestoreJob.isRunning) return
+        when (RestorePlan.next(prefs.restoreSections, prefs.restoreDone, SmsRole.held(this))) {
+            RestorePlan.Step.GIVE_SMS_BACK -> Unit // the screen asks for it
+            RestorePlan.Step.MESSAGES -> {
+                // The role may have been lost in the middle: ask for it again
+                starting = true
+                asked = null
+                proceed()
+            }
+            else -> RestoreJob.start(this)
+        }
     }
 
     // --- content of the backups ----------------------------------------------
@@ -160,6 +176,7 @@ class RestoreActivity : Screen() {
         val picker = action(getString(R.string.image, describe(current))) {
             AlertDialog.Builder(this).setItems(found.map(::describe).toTypedArray()) { _, index ->
                 prefs.restoreImage = found[index].name
+                prefs.restoreActive = false
                 prefs.restoreDone = emptySet()
                 files = null
                 images = null
@@ -207,7 +224,8 @@ class RestoreActivity : Screen() {
         }
         text(getString(R.string.finish_help))
         action(getString(R.string.finish)) {
-            AlertDialog.Builder(this).setMessage(R.string.finish_confirm)
+            AlertDialog.Builder(this)
+                .setMessage(if (prefs.restoreActive) R.string.finish_incomplete else R.string.finish_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.finish) { _, _ -> finishRestoration() }.show()
         }
@@ -223,6 +241,8 @@ class RestoreActivity : Screen() {
         File(filesDir, "restore").deleteRecursively()
         prefs.pairing = null
         prefs.restoring = false
+        prefs.restoreActive = false
+        prefs.restoreResults = ""
         prefs.restoreImage = ""
         prefs.restoreReport = ""
         prefs.restoreSections = emptySet()
@@ -298,7 +318,9 @@ class RestoreActivity : Screen() {
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.restore) { _, _ ->
                 // Asked again on purpose: nothing is skipped, duplicates are recognised
+                prefs.restoreActive = false
                 prefs.restoreDone = emptySet()
+                prefs.restoreResults = ""
                 starting = true
                 asked = null
                 proceed()
@@ -319,24 +341,45 @@ class RestoreActivity : Screen() {
             "Calendar" in chosen && !granted(*calendar) -> ask(R.string.calendar) { requestPermissions(calendar, 1) }
             !granted(notifications) && asked != getString(R.string.notifications) && "Messages" !in chosen ->
                 ask(R.string.notifications) { requestPermissions(arrayOf(notifications), 1) }
-            "Messages" in chosen && !SmsRole.held(this) -> ask(R.string.messages) {
+            "Messages" in chosen && !SmsRole.held(this) -> ask(R.string.messages, ::explainSmsRole) {
                 SmsRole.enable(this, true)
                 @Suppress("DEPRECATION") // The result is read from the role itself, in onResume
                 startActivityForResult(SmsRole.request(this), 2)
             }
+            // Comes with the role, in principle
+            "Messages" in chosen && !granted(Manifest.permission.READ_SMS) ->
+                ask(R.string.read_messages) { requestPermissions(arrayOf(Manifest.permission.READ_SMS), 1) }
             else -> {
                 starting = false
                 prefs.restoreReport = ""
+                prefs.restoreActive = true
                 if (!RestoreJob.start(this)) prefs.restoreReport = getString(R.string.not_started)
             }
         }
     }
 
-    private fun ask(label: Int, request: () -> Unit) {
+    /** The request of Android failed: the same choice exists in the settings. */
+    private fun explainSmsRole() {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.sms_role_failed) + "\n\n" + SmsRole.describe(this))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.app_settings) { _, _ -> openAppSettings() }
+            .setPositiveButton(R.string.choose_in_settings) { _, _ ->
+                starting = true
+                SmsRole.enable(this, true)
+                startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            }.show()
+    }
+
+    private fun ask(label: Int, explain: (() -> Unit)? = null, request: () -> Unit) {
         val name = getString(label)
         if (asked == name) {
             // Asked once and still missing: do not insist, explain
             starting = false
+            if (explain != null) {
+                explain()
+                return
+            }
             message(getString(R.string.permission_missing, name) + "\n\n" + getString(R.string.restricted_help))
             return
         }

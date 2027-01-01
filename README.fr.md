@@ -84,7 +84,7 @@ Ce code donne au nouveau téléphone un accès **en lecture seule** pendant 7 jo
 
 1. Connecter les comptes Google et Samsung, et installer WhatsApp **sans l'ouvrir**.
 2. Installer l'APK, saisir le code, choisir l'image et les données, appuyer sur *Restaurer*. La restauration reprend après une interruption et peut être relancée sans créer de doublons.
-3. Android ne laisse écrire les messages qu'à l'application SMS par défaut : accepter, puis remettre l'application habituelle quand c'est demandé. Les SMS reçus entre-temps sont conservés, un MMS peut être perdu.
+3. Android ne laisse écrire les messages qu'à l'application SMS par défaut : accepter, puis remettre l'application habituelle quand c'est demandé. Les photos et le reste ne sont copiés qu'après, car Android peut tuer l'application à ce moment-là. Les SMS reçus entre-temps sont conservés, un MMS peut être perdu.
 4. Appuyer sur *Importer les contacts* s'ils ne sont pas revenus avec le compte, et réinstaller les applications depuis la liste.
 5. Ouvrir WhatsApp avec le même numéro et accepter la sauvegarde locale. Si elle était chiffrée de bout en bout, son mot de passe ou sa clé est indispensable.
 6. Appuyer sur *Terminer*, puis lancer `phone-backup pair "Galaxy Elwin" --replace` pour sauvegarder le nouveau téléphone avec le même historique.

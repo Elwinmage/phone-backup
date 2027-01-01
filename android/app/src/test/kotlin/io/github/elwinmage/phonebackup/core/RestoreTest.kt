@@ -21,6 +21,19 @@ class RestoreTest {
     }
 
     @Test
+    fun changingTheSmsApplicationDoesNotEndTheRestoration() {
+        val chosen = setOf("Messages", "Photos", "Calls")
+        assertEquals(RestorePlan.Step.MESSAGES, RestorePlan.next(chosen, emptySet(), true))
+        // photos wait until the role is given back, which kills the application
+        assertEquals(RestorePlan.Step.GIVE_SMS_BACK, RestorePlan.next(chosen, setOf("Messages"), true))
+        // started again from what was stored: the rest is still to be done
+        assertEquals(RestorePlan.Step.REST, RestorePlan.next(chosen, setOf("Messages"), false))
+        assertEquals(RestorePlan.Step.REST, RestorePlan.next(chosen, setOf("Messages", "Calls"), false))
+        assertEquals(RestorePlan.Step.FINISHED, RestorePlan.next(chosen, chosen + RestorePlan.FILES, false))
+        assertEquals(RestorePlan.Step.REST, RestorePlan.next(setOf("Photos"), emptySet(), false))
+    }
+
+    @Test
     fun smsRoundTrip() {
         val body = "a < b & \"c\"\n😀 é"
         val xml = "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<smses count=\"1\">\n" +
