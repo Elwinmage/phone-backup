@@ -57,13 +57,12 @@
     <string name="restored_count">%1$d restaurés, %2$d déjà présents</string>
     <string name="kept_count">%1$d laissés tels quels sur le téléphone</string>
     <string name="refused_count">%1$d refusés par Android</string>
-    <string name="already_done">déjà restaurés</string>
     <string name="nothing">rien à restaurer</string>
     <string name="contacts_ready">prêts, appuyez sur « Importer les contacts » ci-dessous</string>
     <string name="no_space">Pas assez de place : %1$s nécessaires, %2$s libres. Décochez certaines données.</string>
     <string name="permission_missing">Autorisation manquante : %1$s.</string>
     <string name="whatsapp_help">WhatsApp : installez-le depuis le Play Store, mais ne l’ouvrez PAS avant la fin. Ouvrez-le ensuite avec le même numéro et acceptez la restauration de la sauvegarde locale. Si la sauvegarde était chiffrée de bout en bout, son mot de passe ou sa clé sera demandé.</string>
-    <string name="sms_role_help">SMS : Android ne laisse écrire les messages qu’à l’application SMS par défaut. Acceptez quand il le demande, puis remettez votre application habituelle à la fin. Les SMS reçus entre-temps sont conservés, mais un MMS peut être perdu : faites-le à un moment calme.</string>
+    <string name="sms_role_help">SMS : Android ne laisse écrire les messages qu’à l’application SMS par défaut. Acceptez quand il le demande, puis remettez votre application habituelle quand il le demande : les photos et le reste sont copiés après. Les SMS reçus entre-temps sont conservés, mais un MMS peut être perdu : faites-le à un moment calme.</string>
     <string name="never_overwrites">Rien n’est écrasé sur ce téléphone : les fichiers existants sont gardés, et ce qui est déjà présent n’est pas dupliqué.</string>
     <string name="sms_role_missing">pas l’application SMS par défaut : relancez la restauration</string>
     <string name="sms_back_help">Cette application est encore celle par défaut pour les SMS : remettez votre application habituelle.</string>
@@ -75,6 +74,12 @@
     <string name="finish">Terminer</string>
     <string name="finish_help">Une fois tout vérifié, appuyez sur Terminer. Ensuite, sur le serveur, créez un code avec la commande « pair », le nom de l’ancien téléphone et --replace : ce téléphone sera sauvegardé à son tour, avec le même historique.</string>
     <string name="finish_confirm">Ce téléphone renonce à son accès aux sauvegardes. Les données restaurées restent sur le téléphone, et les sauvegardes sur le serveur.</string>
+    <string name="read_messages">Lire les messages</string>
+    <string name="sms_role_failed">Android n’a pas mis cette application par défaut pour les SMS. Choisissez-la dans les paramètres (« Application SMS », puis « Sauvegarde »), puis revenez ici : la restauration démarre toute seule. Si c’est aussi refusé là-bas, autorisez d’abord les paramètres restreints (paramètres de l’application, menu ⋮). Si ça échoue encore, envoyez une capture de ce message.</string>
+    <string name="choose_in_settings">Choisir dans les paramètres</string>
+    <string name="step_one_done">Étape 1 sur 2 terminée. Reste à restaurer : %1$s.\nRemettez votre application SMS habituelle avec le bouton ci-dessous, puis revenez ici : la suite démarre toute seule.</string>
+    <string name="restore_done_warnings">Restauration terminée, mais lisez les lignes avec ⚠</string>
+    <string name="finish_incomplete">⚠ La restauration n’est PAS complète : des données n’ont pas été copiées. Terminer quand même ? Ce téléphone renonce à son accès aux sauvegardes, qui restent sur le serveur.</string>
     <plurals name="last_detail">
         <item quantity="one">%1$d fichier, dont %2$d nouveau(x)</item>
         <item quantity="many">%1$d fichiers, dont %2$d nouveau(x)</item>
