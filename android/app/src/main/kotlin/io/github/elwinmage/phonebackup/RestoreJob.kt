@@ -20,8 +20,10 @@ import android.util.Log
 import io.github.elwinmage.phonebackup.core.Api
 import io.github.elwinmage.phonebackup.core.ApiException
 import io.github.elwinmage.phonebackup.core.Downloader
+import io.github.elwinmage.phonebackup.core.Json
 import io.github.elwinmage.phonebackup.core.RemoteFile
 import io.github.elwinmage.phonebackup.core.RestorePaths
+import io.github.elwinmage.phonebackup.core.RestorePlan
 import io.github.elwinmage.phonebackup.core.Restored
 import io.github.elwinmage.phonebackup.core.StoppedException
 import java.io.File
@@ -35,23 +37,34 @@ class RestoreJob : JobService() {
     @Volatile private var stopping = false
     private lateinit var params: JobParameters
     private lateinit var prefs: Prefs
-    private val report = LinkedHashMap<String, String>()
+    private var report = LinkedHashMap<String, String>()
 
     override fun onStartJob(params: JobParameters): Boolean {
         this.params = params
         prefs = Prefs(this)
-        if (!prefs.restoring || !running.compareAndSet(null, this)) return false
+        if (!prefs.restoring || !prefs.restoreActive || !running.compareAndSet(null, this)) return false
         show(State(getString(R.string.restoring), 0, 0))
         Thread({
             var again = false
             try {
-                work()
-                prefs.restoreReport = text(getString(R.string.restore_done))
+                if (prefs.restoreResults.isNotEmpty()) {
+                    Json.readObject(prefs.restoreResults).forEach { (name, value) -> report[name] = value.toString() }
+                }
+                if (work()) {
+                    prefs.restoreActive = false
+                    val failed = report.values.any { it.contains('⚠') }
+                    prefs.restoreReport =
+                        text(getString(if (failed) R.string.restore_done_warnings else R.string.restore_done))
+                } else {
+                    prefs.restoreReport = text(getString(R.string.step_one_done, waiting()))
+                }
             } catch (e: StoppedException) {
                 again = true
             } catch (e: ApiException) {
+                prefs.restoreActive = false
                 prefs.restoreReport = text("⚠ ${e.message}")
             } catch (e: NoSpaceException) {
+                prefs.restoreActive = false
                 prefs.restoreReport = text("⚠ ${e.message}")
             } catch (e: IOException) {
                 // Wi-Fi or server lost: what was copied stays, the next run continues
@@ -59,6 +72,7 @@ class RestoreJob : JobService() {
                 again = true
             } catch (e: Exception) {
                 Log.e(TAG, "restoration failed", e)
+                prefs.restoreActive = false
                 prefs.restoreReport = text("⚠ $e")
             } finally {
                 state = null
@@ -79,15 +93,31 @@ class RestoreJob : JobService() {
 
     private fun text(last: String) = (report.map { "${it.key} : ${it.value}" } + last).joinToString("\n")
 
-    private fun work() {
-        val api = Api(prefs.pairing ?: return)
+    /** Sections not handled yet, in words. */
+    private fun waiting(): String = (prefs.restoreSections - prefs.restoreDone).mapNotNull {
+        when (it) {
+            "Photos" -> R.string.photos
+            "Documents" -> R.string.documents
+            "WhatsApp" -> R.string.whatsapp_short
+            "Calls" -> R.string.calls
+            "Contacts" -> R.string.contacts
+            "Calendar" -> R.string.calendar
+            else -> null
+        }
+    }.joinToString(", ") { getString(it) }
+
+    /** @return false when the SMS application must be changed before going on */
+    private fun work(): Boolean {
+        val api = Api(prefs.pairing ?: return true)
         val sections = prefs.restoreSections
         val all = api.manifest(prefs.restoreImage)
         val database = HashDatabase(this)
         try {
             val downloader = Downloader(api, database, { stopping }, ::received)
             // Messages first: this phone goes back to its usual application soonest
+            fun next() = RestorePlan.next(sections, prefs.restoreDone, SmsRole.held(this))
             section("Messages", R.string.messages, sections, all) { files -> messages(downloader, files) }
+            if (sections.size > 1 && next() == RestorePlan.Step.GIVE_SMS_BACK) return false
             section("Calls", R.string.calls, sections, all) { files ->
                 files.firstOrNull { it.path == "Calls/calls.json" }?.let { summary(imports().calls(fetch(downloader, it))) }
             }
@@ -105,6 +135,8 @@ class RestoreJob : JobService() {
                 }
             }
             files(downloader, all.filter { it.path.substringBefore('/') in sections })
+            prefs.restoreDone += RestorePlan.FILES
+            return true
         } finally {
             database.close()
         }
@@ -122,14 +154,10 @@ class RestoreJob : JobService() {
         restore: (List<RemoteFile>) -> String?,
     ) {
         if (name !in chosen) return
-        if (name in prefs.restoreDone) {
-            report[getString(label)] = getString(R.string.already_done)
-            return
-        }
+        if (name in prefs.restoreDone) return // its result is in the report
         show(State(getString(label), 0, 0))
         try {
             report[getString(label)] = restore(all.filter { it.path.startsWith("$name/") }) ?: getString(R.string.nothing)
-            prefs.restoreDone += name
         } catch (e: IOException) {
             throw e
         } catch (e: Exception) {
@@ -137,6 +165,8 @@ class RestoreJob : JobService() {
             Log.e(TAG, "$name not restored", e)
             report[getString(label)] = "⚠ ${e.message ?: e.javaClass.simpleName}"
         }
+        prefs.restoreResults = Json.write(report)
+        prefs.restoreDone += name
     }
 
     /** Download to the private storage, to be read by [Imports]. */

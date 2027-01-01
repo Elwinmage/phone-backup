@@ -57,13 +57,12 @@
     <string name="restored_count">%1$d restored, %2$d already there</string>
     <string name="kept_count">%1$d left as they were on the phone</string>
     <string name="refused_count">%1$d refused by Android</string>
-    <string name="already_done">already restored</string>
     <string name="nothing">nothing to restore</string>
     <string name="contacts_ready">ready, press “Import the contacts” below</string>
     <string name="no_space">Not enough space: %1$s needed, %2$s free. Untick some data.</string>
     <string name="permission_missing">Permission missing: %1$s.</string>
     <string name="whatsapp_help">WhatsApp: install it from the Play Store but do NOT open it before the end. Then open it with the same phone number, and accept the restoration of the local backup. If the backup was end-to-end encrypted, its password or key will be asked for.</string>
-    <string name="sms_role_help">SMS: Android only lets the default SMS application write messages. Accept it when asked, then go back to your usual application at the end. SMS received meanwhile are kept, but a MMS may be lost: do it at a quiet moment.</string>
+    <string name="sms_role_help">SMS: Android only lets the default SMS application write messages. Accept it when asked, then go back to your usual application when asked: photos and the rest are copied after that. SMS received meanwhile are kept, but a MMS may be lost: do it at a quiet moment.</string>
     <string name="never_overwrites">Nothing is overwritten on this phone: existing files are kept, and what is already there is not duplicated.</string>
     <string name="sms_role_missing">not the default SMS application: start again</string>
     <string name="sms_back_help">This application is still the default one for SMS: choose your usual application again.</string>
@@ -75,6 +74,12 @@
     <string name="finish">Finish</string>
     <string name="finish_help">Once everything is checked, press Finish. Then, on the server, create a code with the “pair” command, the name of the former phone and --replace: this phone will be backed up in turn, with the same history.</string>
     <string name="finish_confirm">This phone gives up its access to the backups. Restored data stays on the phone, and the backups on the server.</string>
+    <string name="read_messages">Read the messages</string>
+    <string name="sms_role_failed">Android did not make this application the default one for SMS. Choose it in the settings (“SMS app”, then “Phone Backup”), then come back here: the restoration starts by itself. If it is refused there too, allow the restricted settings first (settings of the application, menu ⋮). If it still fails, send a screenshot of this message.</string>
+    <string name="choose_in_settings">Choose in the settings</string>
+    <string name="step_one_done">Step 1 of 2 finished. Still to restore: %1$s.\nChoose your usual SMS application with the button below, then come back here: the rest starts by itself.</string>
+    <string name="restore_done_warnings">Restoration finished, but read the lines with ⚠</string>
+    <string name="finish_incomplete">⚠ The restoration is NOT complete: some data was not copied. Finish anyway? This phone gives up its access to the backups, which stay on the server.</string>
     <plurals name="last_detail">
         <item quantity="one">%1$d file, %2$d new</item>
         <item quantity="other">%1$d files, %2$d new</item>

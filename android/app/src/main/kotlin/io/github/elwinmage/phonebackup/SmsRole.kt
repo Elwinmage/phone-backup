@@ -1,6 +1,7 @@
 package io.github.elwinmage.phonebackup
 
 import android.app.Activity
+import android.app.AppOpsManager
 import android.app.Service
 import android.app.role.RoleManager
 import android.content.BroadcastReceiver
@@ -9,6 +10,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Telephony
@@ -20,7 +22,31 @@ object SmsRole {
         SmsReceiver::class.java, MmsReceiver::class.java, QuickReplyService::class.java, ComposeActivity::class.java,
     )
 
-    fun held(context: Context) = Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+    /**
+     * Asks the role itself: getDefaultSmsPackage() hides the application from
+     * itself as long as a single SMS operation is not allowed, even unused.
+     */
+    fun held(context: Context) =
+        context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_SMS)
+
+    /** State of everything that can go wrong, to be read on a screenshot. */
+    fun describe(context: Context): String {
+        val roles = context.getSystemService(RoleManager::class.java)
+        val operations = context.getSystemService(AppOpsManager::class.java)
+        val modes = listOf("read_sms", "write_sms", "receive_sms", "send_sms", "access_restricted_settings").map {
+            val mode = runCatching {
+                operations.unsafeCheckOpNoThrow("android:$it", context.applicationInfo.uid, context.packageName)
+            }.getOrDefault(-1)
+            "$it=$mode"
+        }
+        val enabled = components.count {
+            context.packageManager.getComponentEnabledSetting(ComponentName(context, it)) ==
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+        return "role=${held(context)} available=${roles.isRoleAvailable(RoleManager.ROLE_SMS)} " +
+            "default=${Telephony.Sms.getDefaultSmsPackage(context)} components=$enabled/${components.size} " +
+            modes.joinToString(" ") + " android=${Build.VERSION.RELEASE}"
+    }
 
     /** Without them, Android does not offer the application. Otherwise, they stay off. */
     fun enable(context: Context, enabled: Boolean) {
