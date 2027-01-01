@@ -33,6 +33,9 @@ class BackupJob : JobService() {
         val manual = params.jobId == MANUAL
         val prefs = Prefs(this)
         if (!prefs.backupEnabled || !running.compareAndSet(null, this)) return false
+        // Android may use the same instance again
+        stopping = false
+        lastUpdate = 0
         if (manual) {
             setNotification(params, NOTIFICATION, notification(null), JOB_END_NOTIFICATION_POLICY_REMOVE)
         }
@@ -40,7 +43,7 @@ class BackupJob : JobService() {
             var again = false
             try {
                 again = work(params, prefs, manual)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e(TAG, "backup failed", e)
                 prefs.lastError = e.message ?: e.javaClass.simpleName
             } finally {

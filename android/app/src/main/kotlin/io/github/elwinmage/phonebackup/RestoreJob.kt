@@ -43,6 +43,12 @@ class RestoreJob : JobService() {
         this.params = params
         prefs = Prefs(this)
         if (!prefs.restoring || !prefs.restoreActive || !running.compareAndSet(null, this)) return false
+        // Android may use the same instance again
+        stopping = false
+        lastShown = 0
+        report = LinkedHashMap()
+        doneBytes = 0
+        totalBytes = 0
         show(State(getString(R.string.restoring), 0, 0))
         Thread({
             var again = false
@@ -70,11 +76,13 @@ class RestoreJob : JobService() {
                 // Wi-Fi or server lost: what was copied stays, the next run continues
                 prefs.restoreReport = text("⚠ ${getString(R.string.restore_interrupted, e.message ?: "")}")
                 again = true
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Errors too: closing the application would hide the cause
                 Log.e(TAG, "restoration failed", e)
                 prefs.restoreActive = false
                 prefs.restoreReport = text("⚠ $e")
             } finally {
+                prefs.restoreRetries = 0
                 state = null
                 running.set(null)
                 jobFinished(params, again)
@@ -204,9 +212,7 @@ class RestoreJob : JobService() {
 
     private fun files(downloader: Downloader, chosen: List<RemoteFile>) {
         val storage = Environment.getExternalStorageDirectory()
-        val work = chosen.mapNotNull { file -> RestorePaths.target(file.path)?.let { file to File(storage, it) } }
-            // The WhatsApp database is small, and needed before the application is opened
-            .sortedWith(compareBy({ !it.first.path.startsWith("WhatsApp/Databases/") }, { -it.first.mtimeMs }))
+        val work = RestorePaths.plan(chosen).map { (file, path) -> file to File(storage, path) }
         if (work.isEmpty()) return
         val needed = work.filter { !it.second.exists() }.sumOf { it.first.size }
         if (storage.usableSpace < needed + MARGIN) {

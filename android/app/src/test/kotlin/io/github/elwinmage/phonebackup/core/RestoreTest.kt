@@ -21,6 +21,20 @@ class RestoreTest {
     }
 
     @Test
+    fun whatsAppDatabaseFirstThenRecentFiles() {
+        fun file(path: String, mtime: Long) = RemoteFile(path, "", 1, mtime)
+        val plan = RestorePaths.plan(
+            listOf(
+                file("Photos/DCIM/old.jpg", 1), file("Contacts/contacts.vcf", 9), file("Photos/DCIM/new.jpg", 3),
+                file("WhatsApp/Databases/msgstore.db.crypt15", 0), file("Documents/Download/b.pdf", 2),
+            ),
+        )
+        assertEquals(
+            listOf("msgstore.db.crypt15", "new.jpg", "b.pdf", "old.jpg"), plan.map { it.second.substringAfterLast('/') },
+        )
+    }
+
+    @Test
     fun changingTheSmsApplicationDoesNotEndTheRestoration() {
         val chosen = setOf("Messages", "Photos", "Calls")
         assertEquals(RestorePlan.Step.MESSAGES, RestorePlan.next(chosen, emptySet(), true))

@@ -31,6 +31,16 @@ object RestorePaths {
         val root = roots["${parts[0]}/${parts[1].removeSuffix("-SD")}"] ?: return null
         return (listOf(root) + parts.drop(2)).joinToString("/")
     }
+
+    /**
+     * Files of the shared storage, with their target. The WhatsApp database
+     * first, small and needed before the application is opened, then the most recent.
+     */
+    fun plan(files: List<RemoteFile>): List<Pair<RemoteFile, String>> {
+        val (databases, others) = files.mapNotNull { file -> target(file.path)?.let { file to it } }
+            .partition { it.first.path.startsWith("WhatsApp/Databases/") }
+        return databases + others.sortedByDescending { it.first.mtimeMs }
+    }
 }
 
 /**

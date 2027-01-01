@@ -80,6 +80,7 @@
     <string name="step_one_done">Étape 1 sur 2 terminée. Reste à restaurer : %1$s.\nRemettez votre application SMS habituelle avec le bouton ci-dessous, puis revenez ici : la suite démarre toute seule.</string>
     <string name="restore_done_warnings">Restauration terminée, mais lisez les lignes avec ⚠</string>
     <string name="finish_incomplete">⚠ La restauration n’est PAS complète : des données n’ont pas été copiées. Terminer quand même ? Ce téléphone renonce à son accès aux sauvegardes, qui restent sur le serveur.</string>
+    <string name="restore_crashed">⚠ La restauration s’est arrêtée deux fois sans raison connue. Appuyez sur Restaurer pour continuer : ce qui est copié est gardé.</string>
     <plurals name="last_detail">
         <item quantity="one">%1$d fichier, dont %2$d nouveau(x)</item>
         <item quantity="many">%1$d fichiers, dont %2$d nouveau(x)</item>

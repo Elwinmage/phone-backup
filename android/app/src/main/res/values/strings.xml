@@ -80,6 +80,7 @@
     <string name="step_one_done">Step 1 of 2 finished. Still to restore: %1$s.\nChoose your usual SMS application with the button below, then come back here: the rest starts by itself.</string>
     <string name="restore_done_warnings">Restoration finished, but read the lines with ⚠</string>
     <string name="finish_incomplete">⚠ The restoration is NOT complete: some data was not copied. Finish anyway? This phone gives up its access to the backups, which stay on the server.</string>
+    <string name="restore_crashed">⚠ The restoration stopped twice without a reason. Press Restore to continue: what was copied is kept.</string>
     <plurals name="last_detail">
         <item quantity="one">%1$d file, %2$d new</item>
         <item quantity="other">%1$d files, %2$d new</item>

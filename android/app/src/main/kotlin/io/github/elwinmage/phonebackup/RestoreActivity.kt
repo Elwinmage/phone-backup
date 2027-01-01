@@ -95,7 +95,17 @@ class RestoreActivity : Screen() {
                 asked = null
                 proceed()
             }
-            else -> RestoreJob.start(this)
+            else -> {
+                // Once for the SMS application, once for bad luck. Then the button must be pressed
+                if (prefs.restoreRetries >= 2) {
+                    prefs.restoreActive = false
+                    prefs.restoreRetries = 0
+                    prefs.restoreReport = getString(R.string.restore_crashed)
+                    return
+                }
+                prefs.restoreRetries++
+                RestoreJob.start(this)
+            }
         }
     }
 
@@ -319,6 +329,7 @@ class RestoreActivity : Screen() {
             .setPositiveButton(R.string.restore) { _, _ ->
                 // Asked again on purpose: nothing is skipped, duplicates are recognised
                 prefs.restoreActive = false
+                prefs.restoreRetries = 0
                 prefs.restoreDone = emptySet()
                 prefs.restoreResults = ""
                 starting = true

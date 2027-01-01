@@ -46,6 +46,11 @@ class Prefs(context: Context) {
         // Written at once: the process may be killed right after
         set(value) { prefs.edit().putBoolean("restore_active", value).commit() }
 
+    /** Restorations started by the application itself without reaching an end: stops a crash loop. */
+    var restoreRetries: Int
+        get() = prefs.getInt("restore_retries", 0)
+        set(value) { prefs.edit().putInt("restore_retries", value).commit() }
+
     /** Result of each section, as a JSON object. */
     var restoreResults: String by text("restore_results")
     var restoreImage: String by text("restore_image")
