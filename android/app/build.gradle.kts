@@ -1,8 +1,6 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
+// Kotlin is built into the Android plugin since its version 9
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // The server and the app share one version number
@@ -30,20 +28,21 @@ android {
             keyPassword = System.getenv("KEYSTORE_PASSWORD")
         }
     }
-    buildTypes.release {
-        // Without a key, a debug signature: enough for a test, but such an
-        // application cannot be updated by one signed with another key
-        signingConfig = signingConfigs.getByName(if (keystore.isNullOrEmpty()) "debug" else "release")
-        isMinifyEnabled = false
+    buildTypes {
+        release {
+            // Without a key, a debug signature: enough for a test, but such an
+            // application cannot be updated by one signed with another key
+            signingConfig = signingConfigs.getByName(if (keystore.isNullOrEmpty()) "debug" else "release")
+            isMinifyEnabled = false
+        }
     }
 
+    // Also the target of Kotlin
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-
-kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
 
 dependencies {
     testImplementation("junit:junit:4.13.2")

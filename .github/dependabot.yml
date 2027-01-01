@@ -4,6 +4,10 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+    # Gradle and the Android plugin depend on each other: one pull request for all
+    groups:
+      android-build:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
